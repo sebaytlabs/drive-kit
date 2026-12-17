@@ -217,7 +217,8 @@ class Tour:
       target        fn() -> the widget to ring (optional; none = the card sits in the middle)
       start         fn() -> a value remembered when the step opens (optional)
       check         fn(start_value) -> True once the thing is done; Next waits for it in the first-run tutorial
-    `required` (first run): no Skip, Next waits for each check. From the Tutorial button: Skip, Esc and Next work.
+    `required` (first run): Next waits for each check, but "Skip step" moves on without doing it. "Skip tutorial"
+    ends it at any time and counts it as seen. From the Tutorial button: Esc works too.
     """
     RING = "#f59f00"
 
@@ -254,9 +255,10 @@ class Tour:
         self.next_b.pack(side="right")
         self.back_b = mk("Back", self.back)
         self.back_b.pack(side="right", padx=6)
-        self.skip_b = mk("Skip", self.finish)
+        self.skip_step_b = mk("Skip step", self.skip_step)
+        self.skip_b = mk("Skip tutorial", self.finish)
+        self.skip_b.pack(side="right", padx=(0, 6))
         if not required:
-            self.skip_b.pack(side="right")
             self.win.bind("<Escape>", lambda e: self.finish())
         self.show_step()
 
@@ -296,6 +298,10 @@ class Tour:
         else:
             self.todo.config(text=("Try it: " + do) if do else "", fg="#a35c00")
         self.next_b.config(state="disabled" if self.required and self.waiting() else "normal")
+        if self.waiting():
+            self.skip_step_b.pack(side="right", padx=(0, 6), after=self.back_b)
+        else:
+            self.skip_step_b.pack_forget()
 
     def target(self):
         t = self.step().get("target")
@@ -383,6 +389,12 @@ class Tour:
         else:
             self.i += 1
             self.show_step()
+
+    def skip_step(self):
+        """Move on without doing this step's task."""
+        self.passed.add(self.i)
+        self.refresh()
+        self.next()
 
     def back(self):
         if self.i:
